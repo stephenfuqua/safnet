@@ -1,0 +1,32 @@
+# Serve plain-text versions of pages to text-mode clients (curl, wget, lynx,
+# ...) while browsers keep getting HTML.
+#
+# Convention: for any page, put a sibling .txt file next to it:
+#   /            -> /index.txt
+#   /foo/        -> /foo/index.txt
+#   /foo.html    -> /foo.txt
+# If no .txt sibling exists, everyone gets the normal HTML.
+#
+# Requires mod_rewrite (and mod_headers, optional but recommended).
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Text-mode clients, matched on the start of the User-Agent.
+    RewriteCond %{HTTP_USER_AGENT} ^(curl|wget|lynx|e?links|w3m|httpie|xh)([/\ ]|$) [NC]
+    RewriteCond %{DOCUMENT_ROOT}/$1index.txt -f
+    RewriteRule ^(.*/)?$ $1index.txt [L]
+
+    RewriteCond %{HTTP_USER_AGENT} ^(curl|wget|lynx|e?links|w3m|httpie|xh)([/\ ]|$) [NC]
+    RewriteCond %{DOCUMENT_ROOT}/$1.txt -f
+    RewriteRule ^(.+)\.html$ $1.txt [L]
+</IfModule>
+
+# Same URL, different content: tell caches/CDNs to key on User-Agent.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|txt)$">
+        Header merge Vary User-Agent
+    </FilesMatch>
+</IfModule>
+
+AddCharset UTF-8 .txt
